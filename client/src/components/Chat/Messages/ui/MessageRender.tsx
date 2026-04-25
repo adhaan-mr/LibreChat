@@ -1,17 +1,14 @@
 import React, { useCallback, useMemo, memo } from 'react';
-import { useAtomValue } from 'jotai';
 import { useRecoilValue } from 'recoil';
 import type { TMessage } from 'librechat-data-provider';
-import type { TMessageProps, TMessageIcon, TMessageChatContext } from '~/common';
-import { cn, getHeaderPrefixForScreenReader, getMessageAriaLabel } from '~/utils';
+import type { TMessageProps, TMessageChatContext } from '~/common';
+import { cn, getMessageAriaLabel } from '~/utils';
 import MessageContent from '~/components/Chat/Messages/Content/MessageContent';
 import { useLocalize, useMessageActions, useContentMetadata } from '~/hooks';
 import PlaceholderRow from '~/components/Chat/Messages/ui/PlaceholderRow';
 import SiblingSwitch from '~/components/Chat/Messages/SiblingSwitch';
 import HoverButtons from '~/components/Chat/Messages/HoverButtons';
-import MessageIcon from '~/components/Chat/Messages/MessageIcon';
 import SubRow from '~/components/Chat/Messages/SubRow';
-import { fontSizeAtom } from '~/store/fontSize';
 import { MessageContext } from '~/Providers';
 import store from '~/store';
 
@@ -99,11 +96,8 @@ const MessageRender = memo(function MessageRender({
     ask,
     edit,
     index,
-    agent,
-    assistant,
     enterEdit,
     conversation,
-    messageLabel,
     handleFeedback,
     handleContinue,
     latestMessageId,
@@ -116,7 +110,6 @@ const MessageRender = memo(function MessageRender({
     setCurrentEditId,
     chatContext,
   });
-  const fontSize = useAtomValue(fontSizeAtom);
   const maximizeChatSpace = useRecoilValue(store.maximizeChatSpace);
 
   const handleRegenerateMessage = useCallback(() => regenerateMessage(), [regenerateMessage]);
@@ -126,25 +119,6 @@ const MessageRender = memo(function MessageRender({
     [hasNoChildren, msg?.depth, latestMessageDepth],
   );
   const isLatestMessage = msg?.messageId === latestMessageId;
-
-  const iconData: TMessageIcon = useMemo(
-    () => ({
-      endpoint: msg?.endpoint ?? conversation?.endpoint,
-      model: msg?.model ?? conversation?.model,
-      iconURL: msg?.iconURL,
-      modelLabel: messageLabel,
-      isCreatedByUser: msg?.isCreatedByUser,
-    }),
-    [
-      messageLabel,
-      conversation?.endpoint,
-      conversation?.model,
-      msg?.model,
-      msg?.iconURL,
-      msg?.endpoint,
-      msg?.isCreatedByUser,
-    ],
-  );
 
   const { hasParallelContent } = useContentMetadata(msg);
   const messageId = msg?.messageId ?? '';
@@ -174,7 +148,7 @@ const MessageRender = memo(function MessageRender({
   };
 
   const baseClasses = {
-    common: 'group mx-auto flex flex-1 gap-3 transition-all duration-300 transform-gpu ',
+    common: 'group mx-auto flex w-full flex-1 transition-all duration-300 transform-gpu ',
     chat: getChatWidthClass(),
   };
 
@@ -191,30 +165,23 @@ const MessageRender = memo(function MessageRender({
         baseClasses.chat,
         conditionalClasses.focus,
         'message-render',
+        msg.isCreatedByUser ? 'justify-end' : 'justify-start',
       )}
     >
-      {!hasParallelContent && (
-        <div className="relative flex flex-shrink-0 flex-col items-center">
-          <div className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full">
-            <MessageIcon iconData={iconData} assistant={assistant} agent={agent} />
-          </div>
-        </div>
-      )}
-
       <div
         className={cn(
           'relative flex flex-col',
-          hasParallelContent ? 'w-full' : 'w-11/12',
+          hasParallelContent
+            ? 'w-full'
+            : msg.isCreatedByUser
+              ? 'ml-auto w-[70%] max-w-[70%]'
+              : 'w-full',
+          msg.isCreatedByUser
+            ? 'rounded-2xl bg-surface-primary-alt px-4 py-3'
+            : 'rounded-2xl px-0 py-0',
           msg.isCreatedByUser ? 'user-turn' : 'agent-turn',
         )}
       >
-        {!hasParallelContent && (
-          <h2 className={cn('select-none font-semibold', fontSize)}>
-            <span className="sr-only">{getHeaderPrefixForScreenReader(msg, localize)}</span>
-            {messageLabel}
-          </h2>
-        )}
-
         <div className="flex flex-col gap-1">
           <div className="flex min-h-[20px] max-w-full flex-grow flex-col gap-0">
             <MessageContext.Provider value={messageContextValue}>

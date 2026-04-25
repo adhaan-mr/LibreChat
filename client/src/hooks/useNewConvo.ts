@@ -38,7 +38,7 @@ import useAssistantListMap from './Assistants/useAssistantListMap';
 import { useResetChatBadges } from './useChatBadges';
 import { useApplyModelSpecEffects } from './Agents';
 import { usePauseGlobalAudio } from './Audio';
-import { useHasAccess } from '~/hooks';
+import { useAuthContext, useHasAccess } from '~/hooks';
 import store from '~/store';
 
 const useNewConvo = (index = 0) => {
@@ -65,6 +65,8 @@ const useNewConvo = (index = 0) => {
   const { pauseGlobalAudio } = usePauseGlobalAudio(index);
   const saveDrafts = useRecoilValue<boolean>(store.saveDrafts);
   const resetBadges = useResetChatBadges();
+  const { user } = useAuthContext();
+  const isAdmin = user?.role === 'ADMIN';
 
   const { mutateAsync } = useDeleteFilesMutation({
     onSuccess: () => {
@@ -301,6 +303,23 @@ const useNewConvo = (index = 0) => {
       let preset = _preset;
       const result = getDefaultModelSpec(startupConfig);
       const defaultModelSpec = result?.default ?? result?.last;
+      const premiumDefaultModel = 'gpt-4o-mini';
+
+      if (!isAdmin) {
+        const modelEntry = Object.entries(modelsData ?? modelsQuery.data ?? {}).find(
+          ([, models]) => Array.isArray(models) && models.includes(premiumDefaultModel),
+        );
+
+        if (modelEntry) {
+          const [endpoint] = modelEntry;
+          preset = {
+            ...(preset ?? {}),
+            endpoint: endpoint as EModelEndpoint,
+            model: premiumDefaultModel,
+          };
+        }
+      }
+
       if (
         !preset &&
         startupConfig &&
@@ -365,6 +384,8 @@ const useNewConvo = (index = 0) => {
       pauseGlobalAudio,
       switchToConversation,
       applyModelSpecEffects,
+      isAdmin,
+      modelsQuery.data,
     ],
   );
 
